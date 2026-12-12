@@ -197,11 +197,10 @@ const plainChange = (
 /** The values a JSON or key file's change holds; every pointer is the document's, and none is noise. */
 const plainValues = (
   change: ReturnType<typeof plainChange>,
-  baseline: Version,
-  final: Version,
+  ends: ReturnType<typeof versions>,
 ) =>
   draftValues(change, {
-    ends: versions(baseline, final),
+    ends,
     listed: () => true,
     noise: () => undefined,
     format: () => "json",
@@ -229,8 +228,7 @@ const presenceOnly = (
       : format === "json" || format === "keyfile"
         ? plainValues(
             oneEnd(plainChange(format, baseline, final), created),
-            baseline,
-            final,
+            versions(baseline, final),
           )
         : { values: [], cut: false };
   return { values: listed.values, valuesCut: listed.cut };
@@ -310,8 +308,7 @@ const valueSuggestions = (
   const suggestions = decisive(listed, ends);
   const { values, cut } = plainValues(
     plainChange(format, baseline, final),
-    baseline,
-    final,
+    ends,
   );
   if (format === "keyfile")
     return { suggested: suggestions, values, valuesCut: cut, guards: [] };
@@ -394,12 +391,8 @@ const netChange = (baseline: Version, final: Version) => {
   const difference = diffStateViews(final.format, baseline.view, final.view, {
     named: true,
   });
-  if (
-    difference.added_count +
-      difference.removed_count +
-      difference.changed_count ===
-    0
-  )
+  const { added_count, removed_count, changed_count } = difference;
+  if (added_count + removed_count + changed_count === 0)
     // Views that hold only part of their file can match while the rest changed.
     return difference.complete ? undefined : { kind: "content" };
   if (final.format !== "text") return difference;
